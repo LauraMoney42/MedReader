@@ -8,6 +8,7 @@ export interface Paper {
   createdAt: string;
   lastPlayedAt?: string;
   playbackPositionMs: number;
+  sourceType: 'extracted';
 }
 
 export interface AudioSegment {
@@ -24,6 +25,7 @@ export interface Lesson {
   sections: LessonSection[];
   audioSegments: AudioSegment[];
   createdAt: string;
+  sourceType: 'generated';
 }
 
 export interface LessonSection {

@@ -26,6 +26,7 @@ export default function PlayerScreen() {
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
 
   const segments = currentItem?.audioSegments || [];
@@ -103,6 +104,13 @@ export default function PlayerScreen() {
     sound?.setRateAsync(next, true);
   };
 
+  const toggleMute = async () => {
+    if (!sound) return;
+    const next = !isMuted;
+    await sound.setVolumeAsync(next ? 0 : 1);
+    setIsMuted(next);
+  };
+
   const formatTime = (ms: number) => {
     const s = Math.floor(ms / 1000);
     const m = Math.floor(s / 60);
@@ -126,6 +134,20 @@ export default function PlayerScreen() {
       <Text style={styles.meta}>
         Segment {segmentIndex + 1} of {segments.length}
       </Text>
+
+      {'sourceType' in currentItem && currentItem.sourceType === 'generated' && (
+        <View style={styles.disclaimer}>
+          <Text style={styles.disclaimerText}>
+            AI-generated content. Verify facts independently before clinical use.
+          </Text>
+        </View>
+      )}
+
+      {'sourceUrl' in currentItem && currentItem.sourceUrl && (
+        <Text style={styles.sourceLink} numberOfLines={1}>
+          Source: {currentItem.sourceUrl}
+        </Text>
+      )}
 
       <ScrollView
         ref={scrollRef}
@@ -160,25 +182,30 @@ export default function PlayerScreen() {
 
       <View style={styles.controls}>
         <TouchableOpacity onPress={skipBack}>
-          <Text style={styles.controlIcon}>⏮</Text>
+          <Text style={styles.controlIcon}>Prev</Text>
         </TouchableOpacity>
 
         <TouchableOpacity onPress={togglePlay} disabled={loading}>
           {loading ? (
             <ActivityIndicator color={colors.primary} size="large" />
           ) : (
-            <Text style={styles.playIcon}>{isPlaying ? '⏸' : '▶️'}</Text>
+            <Text style={styles.playIcon}>{isPlaying ? 'Pause' : 'Play'}</Text>
           )}
         </TouchableOpacity>
 
         <TouchableOpacity onPress={skipForward}>
-          <Text style={styles.controlIcon}>⏭</Text>
+          <Text style={styles.controlIcon}>Next</Text>
         </TouchableOpacity>
       </View>
 
-      <TouchableOpacity style={styles.speedBtn} onPress={changeSpeed}>
-        <Text style={styles.speedText}>{speed}×</Text>
-      </TouchableOpacity>
+      <View style={styles.secondaryControls}>
+        <TouchableOpacity style={styles.secondaryBtn} onPress={toggleMute}>
+          <Text style={styles.secondaryText}>{isMuted ? 'Unmute' : 'Mute'}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.secondaryBtn} onPress={changeSpeed}>
+          <Text style={styles.secondaryText}>{speed}× Speed</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -200,6 +227,23 @@ const styles = StyleSheet.create({
   controls: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.xl, marginBottom: spacing.lg },
   controlIcon: { fontSize: 28, color: colors.text },
   playIcon: { fontSize: 48, color: colors.primary },
-  speedBtn: { alignSelf: 'center', backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.lg },
-  speedText: { ...typography.bodySmall, color: colors.text, fontWeight: '600' },
+  secondaryControls: { flexDirection: 'row', justifyContent: 'center', gap: spacing.md, marginBottom: spacing.lg },
+  secondaryBtn: { backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
+  secondaryText: { ...typography.bodySmall, color: colors.text, fontWeight: '600' },
+  disclaimer: {
+    backgroundColor: '#b45309',
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  disclaimerText: {
+    ...typography.caption,
+    color: '#fff',
+    textAlign: 'center',
+  },
+  sourceLink: {
+    ...typography.caption,
+    color: colors.primary,
+    marginBottom: spacing.md,
+  },
 });

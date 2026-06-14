@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
+  Alert,
 } from 'react-native';
 import { colors, spacing, typography, radius } from '../theme';
 import { useAppStore } from '../store/useAppStore';
@@ -14,10 +15,43 @@ export default function LibraryScreen({ navigation }: any) {
   const papers = useAppStore((s) => s.papers);
   const lessons = useAppStore((s) => s.lessons);
   const setCurrentItem = useAppStore((s) => s.setCurrentItem);
+  const removePaper = useAppStore((s) => s.removePaper);
+  const removeLesson = useAppStore((s) => s.removeLesson);
+  const clearLibrary = useAppStore((s) => s.clearLibrary);
 
   const allItems: (Paper | Lesson)[] = [...papers, ...lessons].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
+
+  const handleDelete = (item: Paper | Lesson) => {
+    const isPaper = 'sourceUrl' in item;
+    Alert.alert(
+      'Delete Item',
+      `Remove "${item.title}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            if (isPaper) removePaper(item.id);
+            else removeLesson(item.id);
+          },
+        },
+      ]
+    );
+  };
+
+  const handleClearAll = () => {
+    Alert.alert(
+      'Clear Library',
+      'Delete all saved content? This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Clear All', style: 'destructive', onPress: clearLibrary },
+      ]
+    );
+  };
 
   const renderItem = ({ item }: { item: Paper | Lesson }) => {
     const isPaper = 'sourceUrl' in item;
@@ -28,6 +62,7 @@ export default function LibraryScreen({ navigation }: any) {
           setCurrentItem(item);
           navigation.navigate('Player');
         }}
+        onLongPress={() => handleDelete(item)}
       >
         <Text style={styles.cardTitle} numberOfLines={2}>
           {item.title}
@@ -39,6 +74,13 @@ export default function LibraryScreen({ navigation }: any) {
     );
   };
 
+  const ListHeader = () =>
+    allItems.length > 0 ? (
+      <TouchableOpacity style={styles.clearBtn} onPress={handleClearAll}>
+        <Text style={styles.clearText}>Clear All</Text>
+      </TouchableOpacity>
+    ) : null;
+
   return (
     <View style={styles.container}>
       <Text style={styles.header}>Library</Text>
@@ -47,6 +89,7 @@ export default function LibraryScreen({ navigation }: any) {
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         contentContainerStyle={styles.list}
+        ListHeaderComponent={ListHeader}
         ListEmptyComponent={
           <View style={styles.empty}>
             <Text style={styles.emptyText}>No saved content yet</Text>
@@ -76,4 +119,6 @@ const styles = StyleSheet.create({
   empty: { flex: 1, justifyContent: 'center', alignItems: 'center', marginTop: spacing.xxl },
   emptyText: { ...typography.h2, color: colors.textSecondary, marginBottom: spacing.sm },
   emptySub: { ...typography.bodySmall, color: colors.textMuted, textAlign: 'center' },
+  clearBtn: { alignSelf: 'flex-end', marginBottom: spacing.md },
+  clearText: { ...typography.caption, color: colors.textMuted },
 });

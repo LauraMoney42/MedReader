@@ -2,7 +2,7 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Text, View, StyleSheet } from 'react-native';
+import { View, StyleSheet, Text } from 'react-native';
 import HomeScreen from './src/screens/HomeScreen';
 import PlayerScreen from './src/screens/PlayerScreen';
 import LibraryScreen from './src/screens/LibraryScreen';
@@ -12,15 +12,8 @@ const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 function TabIcon({ label, focused }: { label: string; focused: boolean }) {
-  const icons: Record<string, string> = {
-    Home: '🏠',
-    Library: '📚',
-  };
   return (
     <View style={styles.tabItem}>
-      <Text style={[styles.tabIcon, focused && styles.tabIconActive]}>
-        {icons[label] || '•'}
-      </Text>
       <Text style={[styles.tabLabel, focused && styles.tabLabelActive]}>
         {label}
       </Text>
@@ -64,7 +57,7 @@ export default function App() {
         <Tab.Screen
           name="Library"
           component={LibraryStack}
-          options={{ tabBarIcon: (p) => <TabIcon label="Library" {...p} /> }}
+          options={{ tabBarIcon: (p) => <TabIcon label="Saved" {...p} /> }}
         />
       </Tab.Navigator>
     </NavigationContainer>
@@ -76,13 +69,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    height: 80,
-    paddingBottom: 20,
+    height: 70,
+    paddingBottom: 12,
     paddingTop: 8,
   },
   tabItem: { alignItems: 'center', justifyContent: 'center' },
-  tabIcon: { fontSize: 22, marginBottom: 2, opacity: 0.5 },
-  tabIconActive: { opacity: 1 },
   tabLabel: { ...typography.caption, color: colors.textMuted },
   tabLabelActive: { color: colors.primary, fontWeight: '600' },
 });

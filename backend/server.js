@@ -229,6 +229,100 @@ app.post('/api/tts', authMiddleware, async (req, res) => {
   }
 });
 
+// ─── POST /api/style — Transform text into narration style ──────────────────
+
+const NARRATION_MODES = ['direct', 'podcast', 'lesson'];
+
+app.post('/api/style', authMiddleware, async (req, res) => {
+  try {
+    const { text, mode = 'direct' } = req.body;
+    if (!text || text.length < 10) {
+      return res.status(400).json({ error: 'Text too short' });
+    }
+    if (!NARRATION_MODES.includes(mode)) {
+      return res.status(400).json({ error: 'Invalid mode. Use: direct, podcast, lesson' });
+    }
+
+    if (mode === 'direct') {
+      return res.json({ segments: [{ speaker: 'narrator', text: text.trim() }] });
+    }
+
+    const systemPrompt = mode === 'podcast'
+      ? `You are a podcast scriptwriter. Transform the given content into an engaging, conversational dialogue between two hosts:
+- Alex (curious, asks clarifying questions) — voice: alloy
+- Sam (expert, explains clearly with enthusiasm) — voice: nova
+Format each line as: [Alex]: ... or [Sam]: ...
+Keep it natural, like a real podcast. Add brief banter, reactions, and summaries.
+Return ONLY the dialogue script, no markdown, no intro/outro labels.`
+      : `You are an energetic science educator (think Hank Green). Transform the given content into an engaging lesson script.
+Style: enthusiastic, uses analogies, occasional rhetorical questions, "Here's the thing" energy.
+Format: just the narration text, no stage directions, no markdown.
+Make it feel like a YouTube explainer video — fast-paced, engaging, memorable.`;
+
+    const styled = await callClaude(systemPrompt, text.substring(0, 12000), 4000);
+
+    // Parse podcast dialogue into segments
+    if (mode === 'podcast') {
+      const lines = styled.split('\n').filter(l => l.trim());
+      const segments = [];
+      for (const line of lines) {
+        const match = line.match(/^\[(Alex|Sam)\]:\s*(.+)$/i);
+        if (match) {
+          segments.push({
+            speaker: match[1].toLowerCase(),
+            voice: match[1].toLowerCase() === 'alex' ? 'alloy' : 'nova',
+            text: match[2].trim(),
+          });
+        }
+      }
+      // If parsing failed, return as single narrator segment
+      if (segments.length === 0) {
+        segments.push({ speaker: 'narrator', voice: 'nova', text: styled.trim() });
+      }
+      return res.json({ segments });
+    }
+
+    // Lesson mode
+    res.json({ segments: [{ speaker: 'narrator', voice: 'nova', text: styled.trim() }] });
+  } catch (err) {
+    console.error('/api/style error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ─── POST /api/fact-check — Verify generated content against source ─────────
+
+app.post('/api/fact-check', authMiddleware, async (req, res) => {
+  try {
+    const { sourceText, generatedText } = req.body;
+    if (!sourceText || !generatedText) {
+      return res.status(400).json({ error: 'sourceText and generatedText required' });
+    }
+
+    const systemPrompt = `You are a rigorous fact-checker. Compare the GENERATED content against the SOURCE content.
+Identify any factual errors, hallucinations, unsupported claims, or significant omissions in the generated text.
+Return ONLY valid JSON in this exact format:
+{
+  "verified": true|false,
+  "issues": [
+    { "type": "hallucination|omission|error", "detail": "description of issue" }
+  ],
+  "confidence": "high|medium|low"
+}`;
+
+    const userMessage = `SOURCE:\n${sourceText.substring(0, 6000)}\n\nGENERATED:\n${generatedText.substring(0, 6000)}`;
+    const raw = await callClaude(systemPrompt, userMessage, 2000);
+
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    const parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : { verified: false, issues: [{ type: 'error', detail: 'Failed to parse fact-check response' }], confidence: 'low' };
+
+    res.json(parsed);
+  } catch (err) {
+    console.error('/api/fact-check error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ─── Health check ───────────────────────────────────────────────────────────
 
 app.get('/health', (req, res) => {
@@ -239,5 +333,5 @@ app.get('/health', (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`🎧 MedReader backend running on http://localhost:${PORT}`);
-  console.log(`   Endpoints: /api/extract, /api/summarize, /api/generate, /api/tts`);
+  console.log(`   Endpoints: /api/extract, /api/summarize, /api/generate, /api/tts, /api/style, /api/fact-check`);
 });

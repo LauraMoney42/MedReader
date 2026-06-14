@@ -1,5 +1,5 @@
-const API_BASE = 'http://localhost:3000'; // TODO: make configurable
-const AUTH_TOKEN = 'test-token'; // TODO: secure storage
+const API_BASE = 'https://readwise-backend-production-e682.up.railway.app';
+const AUTH_TOKEN = process.env.EXPO_PUBLIC_AUTH_TOKEN || '';
 
 async function apiPost(endpoint: string, body: object) {
   const res = await fetch(`${API_BASE}${endpoint}`, {
@@ -24,4 +24,8 @@ export const api = {
     apiPost('/api/generate', { topic, lessonCount, durationMinutes }),
   tts: (text: string, voice?: string, speed?: number) =>
     apiPost('/api/tts', { text, voice, speed }),
+  style: (text: string, mode: 'direct' | 'podcast' | 'lesson') =>
+    apiPost('/api/style', { text, mode }),
+  factCheck: (sourceText: string, generatedText: string) =>
+    apiPost('/api/fact-check', { sourceText, generatedText }),
 };
